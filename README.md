@@ -52,6 +52,10 @@ then `make serve`; mint a token in the same shell with `PYTHONPATH=backend pytho
 * `POST /v1/telematics/parse`: OBD-II style CSV to telematics fields.
 * `TWO_PERSON_PAYOUT=true`: approver and payment issuer must differ.
 * On PostgreSQL, dense retrieval is ranked by pgvector.
+* `POST /v1/documents/ocr` (Tesseract) and `POST /v1/video/frames` (ffmpeg, MP4/WebM). Both return material for the
+  caller to attach to a claim; the console has no upload screen for them.
+* `ORCHESTRATOR=langgraph` runs the same nodes through LangGraph.
+* Workers requeue jobs from a worker whose heartbeat expired (about five minutes).
 
 ## Layout
 | Path | Contents |
@@ -86,13 +90,12 @@ Approval and payment can be done by the same senior approver. Add a two-person r
 * Vision weights are trained on synthetic renderings (see `models/metrics.json`); 100% holdout accuracy there says
   nothing about real photos. Train on licensed vehicle-damage data and validate per panel and lighting.
 * Retrieval uses hashed features, not a neural embedding model; BM25 and reranking run in memory.
-* No neural cross-encoder, segmentation head or LangGraph. The UI is static HTML/JS, not Next.js.
+* No neural cross-encoder or segmentation head. The UI is static HTML/JS, not Next.js.
 * PII and injection detection are pattern-based; unknown names inside free text or new attack wording can be missed.
   Routing and money never read free text, which is the stronger protection.
-* No OCR, video-frame or raw OBD-II file parsing: documents arrive as text, photos as images, telemetry as fields.
+* OCR is plain Tesseract (English), without layout analysis; OBD import reads one documented CSV format.
 * Rate tables and policy wording are invented. Replace them with approved documents.
-* The queue has no automatic recovery of jobs from a crashed worker (`ClaimQueue.recover` is manual), and nothing
-  autoscales. The benchmark is single-process, not a load test of a deployed stack.
+* Nothing autoscales. The benchmark is single-process, not a load test of a deployed stack.
 * Production needs SSO, a KMS for keys, TLS, backups, retention rules and regulatory review.
 
 ## Site

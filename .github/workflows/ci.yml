@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements-dev.txt
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr ffmpeg
       - run: python web/build.py
       - name: Tests on SQLite
         run: python -m pytest -q tests

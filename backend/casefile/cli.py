@@ -48,6 +48,8 @@ def main() -> None:
         queue = ClaimQueue(Casefile(settings))
         print("worker ready", flush=True)
         while True:
+            if queue.recover():
+                print("recovered stranded jobs", flush=True)
             outcome = queue.work_one(timeout=5)
             if outcome:
                 print(json.dumps(outcome), flush=True)

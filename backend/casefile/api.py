@@ -16,6 +16,7 @@ from .config import Settings
 from .engine import Casefile
 from .guardrails import SecurityViolation, read_token
 from .infra import LockBusy
+from .media import MediaUnavailable, ocr, video_frames
 from .queue import ClaimQueue
 from .signals import parse_obd_csv
 from .schemas import Role
@@ -33,6 +34,15 @@ class DecisionIn(BaseModel):
 
 class ObdIn(BaseModel):
     csv: str = Field(min_length=1, max_length=500_000)
+
+
+class OcrIn(BaseModel):
+    image_b64: str = Field(max_length=4_000_000)
+
+
+class VideoIn(BaseModel):
+    video_b64: str = Field(max_length=6_800_000)
+    frames: int = Field(default=4, ge=1, le=8)
 
 
 class ReplayIn(BaseModel):
@@ -118,6 +128,18 @@ def create_app(core: Casefile | None = None) -> FastAPI:
         if payload.get("tenant_id") != u["tenant"]:
             raise SecurityViolation("tenant mismatch")
         return {"job_id": queue.put(payload, u["tenant"]), "queued": queue.depth()}
+
+    @app.exception_handler(MediaUnavailable)
+    async def unavailable(_, exc):
+        return JSONResponse({"detail": str(exc)}, 503)
+
+    @app.post("/v1/documents/ocr")
+    def read_document(body: OcrIn, u=Depends(writer)):
+        return {"text": ocr(body.image_b64)}
+
+    @app.post("/v1/video/frames")
+    def frames(body: VideoIn, u=Depends(writer)):
+        return {"frames_png_b64": video_frames(body.video_b64, body.frames)}
 
     @app.post("/v1/telematics/parse")
     def telematics(body: ObdIn, u=Depends(user)):

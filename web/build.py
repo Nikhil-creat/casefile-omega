@@ -20,6 +20,8 @@ REPO, ME = CFG["repo_url"], CFG["author"]
 DATA = json.loads((WEB / "data" / "runs.json").read_text())
 S = DATA["summary"]
 e = html.escape
+KEYWORDS = ("insurance claims automation, multi-agent AI, agentic AI, LangGraph, hybrid RAG, Grad-CAM, computer vision, "
+            "PyTorch, FastAPI, human-in-the-loop, neuro-symbolic AI, OpenTelemetry, Nikhil Chary Sriramoju")
 
 NAV = [("", "Overview"), ("command-center/", "Command center"), ("architecture/", "Architecture"),
        ("ship-gates/", "Ship gates"), ("about/", "About the builder")]
@@ -90,6 +92,7 @@ def page(slug, *, title, desc, body, og, crumb=None, scripts=("site.js",), noind
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta name="author" content="{e(ME['name'])}">
+<meta name="keywords" content="{e(KEYWORDS)}">
 <meta name="theme-color" content="#07080c">
 {seo}
 <link rel="icon" href="{BASE}favicon.ico" sizes="32x32">
@@ -183,7 +186,7 @@ def architecture():
 ("Retrieval", "BM25 plus hashed n-gram vectors, rank fusion, reranking and citation entailment checks."),
 ("Operations", "Docker Compose, OpenTelemetry collector, Jaeger and Prometheus.")])}</section>
 <section><h2>Deliberate simplifications</h2><div class="card"><ul>
-<li>The state machine is hand-written rather than LangGraph, which keeps replay exact.</li>
+<li>A hand-written state machine is the default; LangGraph can drive the same nodes and produces the same state hashes.</li>
 <li>Dense retrieval uses hashed features, and the reranker is a scoring heuristic, not a neural cross-encoder.</li>
 <li>Damage localisation comes from Grad-CAM; there is no separate segmentation head.</li>
 <li>This interface is hand-written HTML and JavaScript instead of Next.js, to keep pages light.</li></ul></div>

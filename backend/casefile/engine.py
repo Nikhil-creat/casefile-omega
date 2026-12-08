@@ -169,7 +169,7 @@ class Casefile:
         if seq == 0:
             snapshot("intake")
         nodes = {"extractor": self._extract, "investigator": self._investigate, "adjudicator": self._adjudicate}
-        while state.next_node:
+        def step() -> None:
             node = state.next_node
             try:
                 meter.enter_node()
@@ -181,6 +181,14 @@ class Casefile:
                 state.terminal, state.terminal_reason, state.next_node = hit.terminal, hit.reason, None
                 state.path = state.path + [f"halt:{node}"]
             snapshot(node)
+
+        if self.s.orchestrator == "langgraph":
+            from .graph import drive
+
+            drive(list(nodes), lambda: state.next_node, step, int(state.limits["max_steps"]))
+        else:
+            while state.next_node:
+                step()
 
         telemetry.CLAIMS.labels(state.terminal.value).inc()
         telemetry.CLAIM_COST.observe(state.usage.cost_usd)

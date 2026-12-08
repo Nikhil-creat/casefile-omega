@@ -12,6 +12,7 @@ from cryptography.fernet import Fernet
 from .infra import LockBusy, RedisInfra
 
 MAX_ATTEMPTS = 3
+HEARTBEAT_SECONDS = 300  # longer than any single claim may run
 QUEUE, ACTIVE = "cf:queue", "cf:queue:active"
 
 
@@ -24,6 +25,8 @@ class ClaimQueue:
         self.fernet = Fernet(base64.urlsafe_b64encode(key))
         self.redis = core.infra.r if isinstance(core.infra, RedisInfra) else None
         self.local: deque[str] = deque()
+        self.worker_id = uuid.uuid4().hex[:12]
+        self.active = f"{ACTIVE}:{self.worker_id}"
 
     def _push(self, job: dict) -> None:
         blob = self.fernet.encrypt(json.dumps(job).encode()).decode()
@@ -38,15 +41,21 @@ class ClaimQueue:
         return self.redis.llen(QUEUE) if self.redis else len(self.local)
 
     def recover(self) -> int:
-        """Return jobs stranded by a crashed worker. Run only when no other worker is active."""
+        """Requeue jobs held by workers whose heartbeat expired. Safe while other workers run."""
         moved = 0
-        while self.redis and self.redis.lmove(ACTIVE, QUEUE, "RIGHT", "LEFT"):
-            moved += 1
+        if not self.redis:
+            return moved
+        for key in self.redis.scan_iter(f"{ACTIVE}:*"):
+            if self.redis.exists(f"cf:worker:{key.rsplit(':', 1)[1]}"):
+                continue
+            while self.redis.lmove(key, QUEUE, "RIGHT", "LEFT"):
+                moved += 1
         return moved
 
     def work_one(self, timeout: int = 1) -> dict | None:
         if self.redis:
-            blob = self.redis.blmove(QUEUE, ACTIVE, timeout, "RIGHT", "LEFT")
+            self.redis.set(f"cf:worker:{self.worker_id}", 1, ex=HEARTBEAT_SECONDS)
+            blob = self.redis.blmove(QUEUE, self.active, timeout, "RIGHT", "LEFT")
         else:
             blob = self.local.pop() if self.local else None
         if not blob:
@@ -68,5 +77,5 @@ class ClaimQueue:
                 self._push(job)
                 outcome = {"job_id": job["id"], "terminal": "RETRY"}
         if self.redis:
-            self.redis.lrem(ACTIVE, 1, blob)
+            self.redis.lrem(self.active, 1, blob)
         return outcome

@@ -30,6 +30,7 @@ HEALTHCHECK CMD python -c "import urllib.request;urllib.request.urlopen('http://
 CMD ["uvicorn", "services.rag_app:app", "--host", "0.0.0.0", "--port", "8000"]
 
 FROM runtime AS api
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr ffmpeg && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /venv /venv
 USER casefile
 HEALTHCHECK CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz')"
