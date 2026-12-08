@@ -1,0 +1,24 @@
+flowchart TB
+  C[Claim: FNOL, reports, invoice, photos, telematics] --> V{Contract valid?}
+  V -- no --> DLQ[(Dead letter queue)]
+  V -- yes --> P[PII vault + injection sanitiser]
+  P --> S[[Supervisor: steps, tokens, time, budget]]
+  S --> X[Extractor]
+  X --> I[Investigator]
+  I --> A[Adjudicator]
+  I --- RAG[Hybrid RAG + entailment]
+  I --- CNN[CNN + Grad-CAM + forensics]
+  I --- FG[Fraud graph, telematics, spatial fusion]
+  A --- R[Symbolic rules engine]
+  A --- LLM[Model router + semantic cache]
+  A -- ReworkDirective, bounded --> X
+  A -- ReworkDirective, bounded --> I
+  A -- outside policy period --> D[Rejected]
+  A --> H{{Signed human decision}}
+  H -- approve --> PAY[Idempotent payout instruction]
+  H -- reject --> D
+  S -- ceiling hit --> HALT[Halted terminal state]
+  S -.-> PG[(PostgreSQL: snapshots, audit chain, HITL)]
+  S -.-> RD[(Redis: locks, budget, events)]
+  S -.-> OT[(OpenTelemetry, Jaeger, Prometheus)]
+  RD -.-> UI[Command center]

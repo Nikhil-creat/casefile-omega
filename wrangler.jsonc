@@ -1,0 +1,7 @@
+{
+  // Cloudflare static hosting (alternative to GitHub Pages).
+  // Build first: SITE_URL=https://your-domain python web/build.py
+  "name": "casefile-omega",
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+}

@@ -1,0 +1,7 @@
+.git
+.env
+site
+tests
+reports
+__pycache__
+*.db

@@ -1,0 +1,82 @@
+x-app-env: &app-env
+  CASEFILE_ENV: production
+  CASEFILE_SIGNING_KEY: ${CASEFILE_SIGNING_KEY:?run make env}
+  CASEFILE_VAULT_KEY: ${CASEFILE_VAULT_KEY:?run make env}
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN:?run make env}
+  DATABASE_URL: postgresql://casefile:${POSTGRES_PASSWORD:?run make env}@postgres:5432/casefile
+  REDIS_URL: redis://redis:6379/0
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: casefile
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run make env}
+      POSTGRES_DB: casefile
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U casefile"]
+      interval: 5s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+  vision:
+    build: {context: ., target: vision}
+    environment: *app-env
+  rag:
+    build: {context: ., target: rag}
+    environment: *app-env
+  indexer:
+    build: {context: ., target: api}
+    environment: *app-env
+    command: ["python", "-m", "casefile.cli", "index"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    build: {context: ., target: api}
+    environment:
+      <<: *app-env
+      VISION_URL: http://vision:8000
+      RAG_URL: http://rag:8000
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      LOG_LEVEL: INFO
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_FAST_MODEL: ${GROQ_FAST_MODEL:-}
+      GROQ_REASONING_MODEL: ${GROQ_REASONING_MODEL:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_FAST_MODEL: ${GEMINI_FAST_MODEL:-}
+      GEMINI_REASONING_MODEL: ${GEMINI_REASONING_MODEL:-}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_FAST_MODEL: ${OLLAMA_FAST_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_FAST_MODEL: ${LLM_FAST_MODEL:-}
+      LLM_REASONING_MODEL: ${LLM_REASONING_MODEL:-}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      vision: {condition: service_healthy}
+      rag: {condition: service_healthy}
+  web:
+    build: {context: ., dockerfile: infra/web.Dockerfile}
+    ports: ["127.0.0.1:8080:8080"]
+  otel-collector:
+    image: otel/opentelemetry-collector:0.111.0
+    command: ["--config=/etc/otel.yaml"]
+    volumes: ["./infra/otel-collector.yaml:/etc/otel.yaml:ro"]
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    ports: ["127.0.0.1:16686:16686"]
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes: ["./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+
+volumes:
+  pgdata:

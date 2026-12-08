@@ -1,0 +1,2 @@
+CREATE EXTENSION IF NOT EXISTS vector;
+CREATE TABLE IF NOT EXISTS policy_chunks (chunk_id TEXT PRIMARY KEY, source TEXT NOT NULL, body TEXT NOT NULL, embedding vector(256) NOT NULL);

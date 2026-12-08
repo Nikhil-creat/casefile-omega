@@ -1,0 +1,12 @@
+fastapi==0.165.2
+uvicorn==0.54.0
+pydantic==2.13.5
+httpx==0.29.0
+redis==8.2.0
+psycopg[binary]==3.3.9
+cryptography==50.0.1
+pillow>=11,<13
+numpy==2.5.3
+prometheus-client==0.26.0
+opentelemetry-sdk==1.46.1
+opentelemetry-exporter-otlp-proto-http==1.46.1

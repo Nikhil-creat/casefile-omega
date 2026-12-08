@@ -1,0 +1,25 @@
+{
+  "site_url": "https://nikhil-creat.github.io/casefile-omega",
+  "repo_url": "https://github.com/Nikhil-creat/casefile-omega",
+  "author": {
+    "name": "Nikhil Chary Sriramoju",
+    "email": "sriramojunikhil66@gmail.com",
+    "github": "https://github.com/Nikhil-creat",
+    "linkedin": "https://in.linkedin.com/in/nikhil-chary-sriramoju-95041b38a",
+    "locality": "Thorrur, Warangal",
+    "region": "Telangana",
+    "country": "IN"
+  },
+  "local_business": {
+    "enabled": false,
+    "name": "",
+    "description": "",
+    "street": "",
+    "locality": "",
+    "region": "",
+    "postal_code": "",
+    "country": "IN",
+    "telephone": "",
+    "opening_hours": ""
+  }
+}

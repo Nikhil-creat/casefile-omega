@@ -1,0 +1,57 @@
+{
+  "runs": 39,
+  "terminals": {
+    "ESCALATED_HITL": 33,
+    "REJECTED_DENIED": 2,
+    "BUDGET_EXCEEDED": 1,
+    "MAX_STEPS_REACHED": 1,
+    "TIMEOUT_ESCALATED": 1,
+    "QUARANTINED_DLQ": 1
+  },
+  "replays_checked": 38,
+  "replays_matched": 38,
+  "mean_cost_usd": 0.0016,
+  "max_cost_usd": 0.0028,
+  "reworked": 4,
+  "node_ms_p50": 11.8,
+  "node_ms_p95": 21.6,
+  "vision": {
+    "data": "synthetic renderings only",
+    "train_images": 2400,
+    "holdout_images": 600,
+    "holdout_accuracy": 1.0,
+    "classes": [
+      "none",
+      "minor",
+      "moderate",
+      "severe"
+    ],
+    "confusion": [
+      [
+        150,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        150,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        150,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        150
+      ]
+    ],
+    "parameters": 13924
+  }
+}
