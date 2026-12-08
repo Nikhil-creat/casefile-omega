@@ -1,5 +1,6 @@
 """SEO and hygiene checks on the generated site."""
 import json
+import os
 import re
 import subprocess
 import sys
@@ -47,7 +48,7 @@ class Page(HTMLParser):
 def pages():
     env_url = "https://example.test/casefile-omega"
     subprocess.run([sys.executable, str(ROOT / "web" / "build.py")], check=True, capture_output=True,
-                   env={"SITE_URL": env_url, "PATH": "/usr/bin:/bin"})
+                   env={**os.environ, "SITE_URL": env_url})
     out = {}
     for f in SITE.rglob("*.html"):
         p = Page()

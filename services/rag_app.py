@@ -7,9 +7,12 @@ from pydantic import BaseModel, Field
 
 from casefile.config import Settings
 from casefile.rag import Retriever
+from casefile.store import Store
 
 app = FastAPI(title="casefile-rag")
-retriever = Retriever(Settings().policy_dir)
+settings = Settings()
+store = Store(settings.database_url) if settings.database_url.startswith("postgres") else None
+retriever = Retriever(settings.policy_dir, store)
 TOKEN = os.environ["INTERNAL_TOKEN"]
 
 

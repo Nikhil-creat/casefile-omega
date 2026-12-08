@@ -47,13 +47,28 @@ def load_chunks(directory: str) -> list[dict]:
 
 
 class Retriever:
-    def __init__(self, directory: str):
+    def __init__(self, directory: str, store=None):
+        self.pg = None
         self.chunks = load_chunks(directory)
         self.by_id = {c["chunk_id"]: c for c in self.chunks}
         self.docs = [Counter(tokens(c["heading"] + " " + c["body"])) for c in self.chunks]
         self.avg = sum(sum(d.values()) for d in self.docs) / len(self.docs)
         self.df = Counter(t for d in self.docs for t in d)
         self.vectors = [embed(c["heading"] + " " + c["body"]) for c in self.chunks]
+        if store is not None and store.pg:
+            schema = (Path(__file__).resolve().parents[1] / "migrations" / "003_pgvector.postgres.sql").read_text()
+            for statement in filter(str.strip, schema.split(";")):
+                store.q(statement)
+            self.index_pgvector(store)
+            self.pg = store
+
+    def dense_rank(self, query: list[float]) -> list[int]:
+        if self.pg is None:
+            return sorted(range(len(self.chunks)), key=lambda i: -cosine(query, self.vectors[i]))
+        position = {c["chunk_id"]: i for i, c in enumerate(self.chunks)}
+        rows = self.pg.q("SELECT chunk_id FROM policy_chunks ORDER BY embedding <=> ?::vector, chunk_id LIMIT 20",
+                         ("[" + ",".join(f"{x:.6f}" for x in query) + "]",))
+        return [position[r[0]] for r in rows if r[0] in position]
 
     def bm25(self, query: list[str], i: int, k1=1.5, b=0.75) -> float:
         d, n, score = self.docs[i], len(self.docs), 0.0
@@ -67,7 +82,7 @@ class Retriever:
     def search(self, query: str, k: int = 3) -> list[dict]:
         q, qv = tokens(query), embed(query)
         lexical = sorted(range(len(self.chunks)), key=lambda i: -self.bm25(q, i))
-        dense = sorted(range(len(self.chunks)), key=lambda i: -cosine(qv, self.vectors[i]))
+        dense = self.dense_rank(qv)
         fused = Counter()
         for ranking in (lexical, dense):
             for rank, i in enumerate(ranking[:10]):

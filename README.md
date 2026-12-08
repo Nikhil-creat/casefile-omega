@@ -37,6 +37,7 @@ flowchart TB
 make install        # Python 3.12+, Node for one parity test
 make test           # builds the site and runs all tests
 make simulate       # 39 scenarios -> reports/
+python3 scripts/benchmark.py   # throughput -> reports/benchmark.json
 make env && make up # full Docker stack
 make token          # access token for the command center
 ```
@@ -44,6 +45,13 @@ Command center: http://localhost:8080/command-center/ · Jaeger: http://localhos
 
 Without Docker: `export CASEFILE_SIGNING_KEY=$(openssl rand -hex 32) CASEFILE_VAULT_KEY=$(openssl rand -hex 32)`,
 then `make serve`; mint a token in the same shell with `PYTHONPATH=backend python3 -m casefile.cli token --sub me`.
+
+## Extra capabilities
+* `POST /v1/claims/async` plus the `worker` service: encrypted Redis queue, retries, dead-letter. Add workers with
+  `docker compose up -d --scale worker=3`.
+* `POST /v1/telematics/parse`: OBD-II style CSV to telematics fields.
+* `TWO_PERSON_PAYOUT=true`: approver and payment issuer must differ.
+* On PostgreSQL, dense retrieval is ranked by pgvector.
 
 ## Layout
 | Path | Contents |
@@ -77,17 +85,18 @@ Approval and payment can be done by the same senior approver. Add a two-person r
 ## Limits before real-world use
 * Vision weights are trained on synthetic renderings (see `models/metrics.json`); 100% holdout accuracy there says
   nothing about real photos. Train on licensed vehicle-damage data and validate per panel and lighting.
-* Retrieval is in-memory with hashed features. `casefile.cli index` loads pgvector, but search does not query it yet.
+* Retrieval uses hashed features, not a neural embedding model; BM25 and reranking run in memory.
 * No neural cross-encoder, segmentation head or LangGraph. The UI is static HTML/JS, not Next.js.
 * PII and injection detection are pattern-based; unknown names inside free text or new attack wording can be missed.
   Routing and money never read free text, which is the stronger protection.
 * No OCR, video-frame or raw OBD-II file parsing: documents arrive as text, photos as images, telemetry as fields.
 * Rate tables and policy wording are invented. Replace them with approved documents.
-* Claims are processed synchronously. For surge scaling add a work queue and load test; no throughput claim is made.
+* The queue has no automatic recovery of jobs from a crashed worker (`ClaimQueue.recover` is manual), and nothing
+  autoscales. The benchmark is single-process, not a load test of a deployed stack.
 * Production needs SSO, a KMS for keys, TLS, backups, retention rules and regulatory review.
 
 ## Site
 Edit `web/site.json`. `local_business` is off because this project is not a business with premises; enable it only
-with true details. Custom domain and phone-based GitHub steps: [docs/TERMUX.md](docs/TERMUX.md).
+with true details. GitHub steps: [docs/TERMUX.md](docs/TERMUX.md). Cloudflare: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 Fonts: Instrument Serif and Manrope under the SIL Open Font License (`web/fonts/`). Code: MIT.

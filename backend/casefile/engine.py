@@ -40,7 +40,7 @@ class Casefile:
             vision = VisionPipeline(self.s.model_path)
         self.vision = vision
         self.retriever = retriever or (RemoteRetriever(self.s.rag_url, self.s.internal_token)
-                                       if self.s.rag_url else Retriever(self.s.policy_dir))
+                                       if self.s.rag_url else Retriever(self.s.policy_dir, self.store))
         self.router = router or Router(self.infra)
         self.vault = PiiVault(self.s.vault_key, self.store)
 

@@ -42,6 +42,7 @@ class Settings:
     rag_url: str = field(default_factory=lambda: os.getenv("RAG_URL", ""))
     internal_token: str = field(default_factory=lambda: os.getenv("INTERNAL_TOKEN", ""))
     cors_origins: str = field(default_factory=lambda: os.getenv("CORS_ORIGINS", "http://localhost:8080"))
+    two_person_payout: bool = field(default_factory=lambda: os.getenv("TWO_PERSON_PAYOUT", "false").lower() == "true")
     rate_limit_per_minute: int = field(default_factory=lambda: int(os.getenv("RATE_LIMIT_PER_MINUTE", "120")))
     limits: Limits = field(default_factory=lambda: Limits(
         max_steps=int(os.getenv("MAX_STEPS", "12")),

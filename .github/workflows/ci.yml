@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 scripts/make_env.py
       - run: docker compose build
-      - run: docker compose up -d --wait --wait-timeout 180 postgres redis vision rag api web
+      - run: docker compose up -d --wait --wait-timeout 180 postgres redis vision rag api worker web
       - run: curl -fsS http://127.0.0.1:8000/healthz
       - if: failure()
         run: docker compose logs

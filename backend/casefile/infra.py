@@ -90,7 +90,7 @@ return 1
     def __init__(self, url: str):
         import redis
 
-        self.r = redis.Redis.from_url(url, decode_responses=True, socket_timeout=5)
+        self.r = redis.Redis.from_url(url, decode_responses=True, socket_timeout=10)
 
     @contextmanager
     def lock(self, name: str, ttl: int = 120):

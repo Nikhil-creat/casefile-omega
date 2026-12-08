@@ -137,6 +137,7 @@ def home():
 ("04 · Adjudicator", "A symbolic rules engine computes deductibles, depreciation, caps and negligence. It can send work back, a bounded number of times."),
 ("05 · Human gate", "A signed decision bound to the exact snapshot hash is the only path to a payment instruction.")])}
 <p class="lede">{link("architecture/", "Read the architecture")} for the full flow and data stores.</p></section>
+<section><h2>Built by {e(ME['name'])}</h2><p class="lede">Final-year CSE student at Vaagdevi College of Engineering, with Thiranex internships in data analytics and graphic design and more than 100 certificates. {link("about/", "See credentials and projects")}.</p></section>
 <section><h2>What this is, honestly</h2><p class="lede">A working engineering project, not a licensed insurance product. The vision model is trained on synthetic renderings, the policy text and labor rates are illustrative, and no real money or personal data is involved.</p></section>"""
     page("", title="Casefile Omega: Auditable Multi-Agent Claims Adjudication", og="home",
          desc="Auto insurance claims platform with bounded agents, Grad-CAM damage analysis, exact rules, deterministic replay and signed human approval.",
@@ -216,18 +217,36 @@ def gates():
          body=body)
 
 
+def chips(items) -> str:
+    return "<p>" + "".join(f'<span class="badge">{x}</span>' for x in items) + "</p>"
+
+
 def about():
+    stats = [("100+", "certificates completed"), ("33", "credentials in the portfolio log"),
+             ("2", "Thiranex internships"), ("2027", "B.Tech CSE graduation")]
     body = f"""
 <section style="padding-top:28px"><p class="eyebrow">The builder</p><h1>{e(ME['name'])}</h1>
 <p class="lede">Final-year B.Tech Computer Science and Engineering student at Vaagdevi College of Engineering (2023–2027), based in {e(ME['locality'])}, {e(ME['region'])}. Focused on data analytics and applied AI.</p>
 <div class="actions"><a class="btn gold" href="mailto:{ME['email']}">Email Nikhil</a><a class="btn" href="{ME['github']}" rel="me noopener">GitHub</a><a class="btn" href="{ME['linkedin']}" rel="me noopener">LinkedIn</a></div></section>
+<div class="grid">{"".join(f'<div class="card tilt"><span class="num">{v}</span><p>{t}</p></div>' for v, t in stats)}</div>
 <section><h2>Internships</h2>{cards([("Data Analytics Internship · Thiranex", "19 July to 18 August 2026"), ("Graphic Designing Internship · Thiranex", "29 July to 28 August 2026")])}</section>
-<section><h2>Job simulations (Forage, July 2026)</h2>{cards([("Latham &amp; Watkins", "Data and Technology Transactions"), ("Datacom", "Software Development"), ("Clifford Chance", "Cyber Security Global Virtual Internship")])}</section>
-<section><h2>Certificates</h2><p class="lede">More than 100 certificates completed, including IBM SkillsBuild Artificial Intelligence Fundamentals, with further credentials from Skill India / NASSCOM, UiPath, Reliance Foundation and Forage programmes.</p></section>
+<section><h2>Selected projects</h2>{cards([
+("Casefile Omega", "Multi-agent claims adjudication with Grad-CAM, exact rules, replay and signed approval. " + link("", "Overview")),
+("NeuroScan AI", "Explainable deep learning and retrieval system for brain MRI classification; final-year mini project."),
+("TrustGuard AI", "Document verification, fraud detection and risk case prioritisation with MLOps."),
+("Aegis AI Gateway", "LLM operations gateway with agent evaluations and automatic model routing."),
+("DistWorkspace", "Real-time collaborative workspace with CRDT editing and a Raft-based key-value store."),
+("RetailPulse", 'Retail analytics with a SQL warehouse, forecasting and dashboard. <a href="https://github.com/Nikhil-creat/RetailPulse" rel="noopener">Source</a>')])}</section>
 <section><h2>Skills</h2>{cards([("Data", "Python (pandas), SQL, Power BI, Excel"), ("Web", "Django, React"), ("AI", "Machine learning and deep learning fundamentals")])}</section>
-<section><h2>More work</h2><p class="lede"><a href="https://github.com/Nikhil-creat/RetailPulse" rel="noopener">RetailPulse retail analytics</a> · <a href="https://nikhil-creat.github.io/portfolio/" rel="noopener">Personal portfolio</a> · {link("", "Casefile Omega overview")}</p></section>"""
+<section><h2>Credentials</h2><p class="lede">More than 100 certificates completed, including IBM SkillsBuild Artificial Intelligence Fundamentals.</p>
+<h3>Areas</h3>{chips(["Cloud and cybersecurity", "Data, AI and emerging technology", "Automation and robotics", "Software and systems engineering", "Consulting and business simulations"])}
+<h3>Issuers include</h3>{chips(["IBM SkillsBuild", "Skill India / NASSCOM", "UiPath", "Reliance Foundation", "Forage"])}</section>
+<section><h2>Forage job simulations</h2><p class="lede">Self-paced virtual simulations, not employment.</p>
+{cards([("Latham &amp; Watkins", "Data and Technology Transactions · July 2026"), ("Datacom", "Software Development · July 2026"), ("Clifford Chance", "Cyber Security · July 2026")])}
+<h3 style="margin-top:20px">Also completed programmes from</h3>{chips(["Deloitte", "TATA", "BCG Platinion", "Skyscanner", "Vista", "AIG", "EAB", "LifeArc", "British Airways", "Morrison Foerster", "Ashurst Perkins Coie"])}
+<p class="lede"><a href="https://nikhil-creat.github.io/portfolio/" rel="noopener">See the full portfolio</a></p></section>"""
     page("about/", title="Nikhil Chary Sriramoju: CSE Student, Data and AI | Casefile Omega", og="about", crumb="About the builder",
-         desc="Education, internships, job simulations, certificates and skills of Nikhil Chary Sriramoju, the builder of Casefile Omega.", body=body)
+         desc="Education, internships, projects, certificates and job simulations of Nikhil Chary Sriramoju, the builder of Casefile Omega.", body=body)
 
 
 def not_found():
@@ -267,6 +286,10 @@ def main():
     if not host.endswith((".github.io", ".workers.dev", ".pages.dev")) and host not in ("localhost", "127.0.0.1"):
         (OUT / "CNAME").write_text(host + "\n")
     (OUT / ".nojekyll").write_text("")
+    (OUT / "_headers").write_text(  # read by Cloudflare, ignored elsewhere
+        "/*\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n"
+        "  Referrer-Policy: strict-origin-when-cross-origin\n"
+        "  Permissions-Policy: camera=(), microphone=(), geolocation=()\n")
     print(f"built {SITE} -> {OUT}")
 
 

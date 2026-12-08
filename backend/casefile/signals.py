@@ -1,6 +1,9 @@
 """Telematics correlation, multi-view spatial fusion and the entity fraud graph."""
 from __future__ import annotations
 
+import csv
+import io
+import math
 import re
 
 RANK = {"none": 0, "minor": 1, "moderate": 2, "severe": 3}
@@ -47,3 +50,37 @@ def fraud_signals(store, tenant: str, claim_id: str, entities: dict[str, list[st
             if others:
                 signals.append(f"shared_{kind}:{','.join(others[:5])}")
     return sorted(set(signals))
+
+
+def parse_obd_csv(text: str) -> dict:
+    """Turn a crash log into telematics fields.
+
+    Columns: time_ms, speed_kph, accel_x_g, accel_y_g, airbag (0/1).
+    Axis convention: negative x = front impact, positive x = rear, positive y = left, negative y = right.
+    """
+    if len(text) > 500_000:
+        raise ValueError("log too large")
+    rows = []
+    try:
+        for r in csv.DictReader(io.StringIO(text.strip())):
+            row = (float(r["time_ms"]), float(r["speed_kph"]), float(r["accel_x_g"]), float(r["accel_y_g"]),
+                   int(r["airbag"]))
+            if not all(math.isfinite(v) for v in row):
+                raise ValueError("non-finite value")
+            rows.append(row)
+    except (KeyError, TypeError) as exc:
+        raise ValueError(f"bad or missing column: {exc}") from exc
+    if not rows:
+        raise ValueError("log has no samples")
+    rows.sort()
+    peak = max(range(len(rows)), key=lambda i: math.hypot(rows[i][2], rows[i][3]))
+    _, _, x, y, _ = rows[peak]
+    g = math.hypot(x, y)
+    if g < 1.0:
+        direction = "none"
+    elif abs(x) >= abs(y):
+        direction = "front" if x < 0 else "rear"
+    else:
+        direction = "left" if y > 0 else "right"
+    return {"peak_g": round(g, 2), "speed_kph": round(rows[max(0, peak - 1)][1], 1),
+            "airbag_deployed": any(r[4] for r in rows), "impact_direction": direction}

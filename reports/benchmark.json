@@ -1,0 +1,12 @@
+{
+  "claims": 500,
+  "database": "postgresql",
+  "coordination": "redis",
+  "claims_per_second": 37.0,
+  "p50_ms": 26.0,
+  "p95_ms": 34.9,
+  "p99_ms": 44.5,
+  "cpus": 2,
+  "python": "3.13.18",
+  "note": "synthetic claims, 96px images, no external model calls"
+}

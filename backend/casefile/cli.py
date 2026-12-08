@@ -20,6 +20,7 @@ def main() -> None:
                        choices=["ADJUSTER", "SENIOR_APPROVER", "FRAUD_INVESTIGATOR", "AUDITOR"])
     token.add_argument("--ttl", type=int, default=3600)
     sub.add_parser("migrate")
+    sub.add_parser("worker", help="process queued claims (needs REDIS_URL)")
     sub.add_parser("index", help="load policy chunks into pgvector")
     run = sub.add_parser("run", help="adjudicate a claim JSON file")
     run.add_argument("file")
@@ -38,6 +39,18 @@ def main() -> None:
         if not os.getenv("CASEFILE_SIGNING_KEY"):
             raise SystemExit("set CASEFILE_SIGNING_KEY to the same value the API uses")
         print(mint_token(settings.signing_key, args.sub, args.tenant, args.role, args.ttl))
+    elif args.cmd == "worker":
+        if not settings.redis_url:
+            raise SystemExit("worker needs REDIS_URL")
+        from .engine import Casefile
+        from .queue import ClaimQueue
+
+        queue = ClaimQueue(Casefile(settings))
+        print("worker ready", flush=True)
+        while True:
+            outcome = queue.work_one(timeout=5)
+            if outcome:
+                print(json.dumps(outcome), flush=True)
     elif args.cmd in ("migrate", "index"):
         from .store import MIGRATIONS, Store
 

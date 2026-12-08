@@ -16,6 +16,8 @@ from .config import Settings
 from .engine import Casefile
 from .guardrails import SecurityViolation, read_token
 from .infra import LockBusy
+from .queue import ClaimQueue
+from .signals import parse_obd_csv
 from .schemas import Role
 from .synth import make_claim
 
@@ -29,6 +31,10 @@ class DecisionIn(BaseModel):
     rationale: str = Field(min_length=10, max_length=2000)
 
 
+class ObdIn(BaseModel):
+    csv: str = Field(min_length=1, max_length=500_000)
+
+
 class ReplayIn(BaseModel):
     snapshot_id: str
     mode: Literal["recorded", "live"] = "recorded"
@@ -39,6 +45,8 @@ def create_app(core: Casefile | None = None) -> FastAPI:
     core = core or Casefile(settings)
     app = FastAPI(title="Casefile Omega API", version="2.0.0")
     app.state.core = core
+    queue = ClaimQueue(core)
+    app.state.queue = queue
     app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
                        allow_methods=["GET", "POST"], allow_headers=["authorization", "content-type", "idempotency-key"])
 
@@ -103,6 +111,18 @@ def create_app(core: Casefile | None = None) -> FastAPI:
         result.pop("state", None)
         return JSONResponse(result, 202 if result["terminal"] == "QUARANTINED_DLQ" else 201)
 
+    @app.post("/v1/claims/async", status_code=202)
+    def submit_async(payload: dict[str, Any], u=Depends(writer)):
+        if not queue.redis:
+            raise HTTPException(503, "queued intake needs REDIS_URL and a running worker")
+        if payload.get("tenant_id") != u["tenant"]:
+            raise SecurityViolation("tenant mismatch")
+        return {"job_id": queue.put(payload, u["tenant"]), "queued": queue.depth()}
+
+    @app.post("/v1/telematics/parse")
+    def telematics(body: ObdIn, u=Depends(user)):
+        return parse_obd_csv(body.csv)
+
     @app.get("/v1/claims")
     def claims(u=Depends(user)):
         return core.store.claims(u["tenant"])
@@ -131,6 +151,11 @@ def create_app(core: Casefile | None = None) -> FastAPI:
     def payout(claim_id: str, idempotency_key: str = Header(), u=Depends(user)):
         if u["role"] not in (Role.SENIOR_APPROVER.value, Role.ADJUSTER.value):
             raise SecurityViolation("role cannot issue payment instructions")
+        if settings.two_person_payout:
+            record = core.store.claim(u["tenant"], claim_id)
+            decision = record and core.store.decision(u["tenant"], claim_id, record["latest_snapshot"])
+            if decision and decision.approver_id == u["sub"]:
+                raise SecurityViolation("two-person rule: the approver cannot also issue the payment")
         return core.payout(u["tenant"], claim_id, idempotency_key)
 
     @app.post("/v1/replay")

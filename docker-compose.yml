@@ -30,12 +30,22 @@ services:
   rag:
     build: {context: ., target: rag}
     environment: *app-env
-  indexer:
-    build: {context: ., target: api}
-    environment: *app-env
-    command: ["python", "-m", "casefile.cli", "index"]
     depends_on:
       postgres: {condition: service_healthy}
+  worker:
+    build: {context: ., target: api}
+    environment:
+      <<: *app-env
+      VISION_URL: http://vision:8000
+      RAG_URL: http://rag:8000
+    command: ["python", "-m", "casefile.cli", "worker"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      vision: {condition: service_healthy}
+      rag: {condition: service_healthy}
   api:
     build: {context: ., target: api}
     environment:
@@ -45,6 +55,7 @@ services:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       LOG_LEVEL: INFO
+      TWO_PERSON_PAYOUT: ${TWO_PERSON_PAYOUT:-false}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_FAST_MODEL: ${GROQ_FAST_MODEL:-}
       GROQ_REASONING_MODEL: ${GROQ_REASONING_MODEL:-}
