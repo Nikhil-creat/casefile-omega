@@ -158,7 +158,7 @@ def console():
 <div class="card"><h2 id="title">Loading claims</h2><div id="badges"></div><p id="reason"></p>
 <div class="dagbox"><div class="dag" id="dag" aria-label="Execution path"></div></div>
 <label for="scrub">Time travel through snapshots</label><input id="scrub" type="range" min="0" max="0" value="0"><p class="mono" id="snapinfo"></p><button class="btn" id="play" type="button">Replay path</button></div>
-<div class="two"><div class="card"><h3>Budget and ceilings</h3><div id="gauges"></div></div><div class="card"><h3>Damage inspector (CNN + Grad-CAM)</h3><div class="grid" id="vision"></div></div></div>
+<div class="two"><div class="card"><h3>Budget and ceilings</h3><div id="gauges"></div></div><div class="card"><h3>Damage inspector (CNN + Grad-CAM)</h3><p>Model trained on synthetic images only.</p><div class="grid" id="vision"></div></div></div>
 <div class="card"><h3>Symbolic adjudication</h3><div id="money"></div></div>
 <div class="two"><div class="card"><h3>Signals and rework</h3><div id="signals"></div></div><div class="card"><h3>Policy citations</h3><div id="cites"></div></div></div>
 <div class="card"><h3>Documents after redaction</h3><div id="docs"></div></div>
@@ -166,7 +166,13 @@ def console():
 <div class="card"><h3>Human approval console</h3><p id="hitlnote"></p><label for="rationale">Audit rationale</label><textarea id="rationale" rows="3" maxlength="2000"></textarea>
 <p class="actions"><button class="btn gold" id="approve" type="button" disabled>Sign approval</button><button class="btn" id="reject" type="button" disabled>Sign rejection</button><button class="btn" id="pay" type="button" disabled>Issue payment instruction</button><button class="btn" id="packet" type="button" disabled>Download audit packet</button></p></div></div>
 <form class="card" id="connect"><h3>Connect a live API</h3><label for="url">API address</label><input id="url" name="url" type="url" required value="http://localhost:8000"><label for="token">Access token (kept in memory only)</label><input id="token" name="token" type="password" required autocomplete="off"><p class="actions"><button class="btn" type="submit">Connect</button></p>
-<label for="severity">Sample claim damage</label><select id="severity"><option>minor</option><option selected>moderate</option><option>severe</option></select><p class="actions"><button class="btn" type="button" id="newclaim" disabled>Submit a sample claim</button></p><p id="livemsg" aria-live="polite"></p></form>
+<label for="severity">Sample claim damage</label><select id="severity"><option>minor</option><option selected>moderate</option><option>severe</option></select><h3 style="margin-top:18px">Attach your own evidence (optional)</h3><p>Files go only to the API address above. They are added to the sample claim.</p>
+<label for="panel">Damaged panel</label><select id="panel"><option>front_bumper</option><option>hood</option><option>rear_bumper</option><option>trunk</option><option>left_door</option><option>right_door</option></select>
+<label for="photofiles">Damage photos (up to 4)</label><input id="photofiles" type="file" accept="image/*" multiple>
+<label for="videofile">Or a short MP4/WebM video (under 5 MB)</label><input id="videofile" type="file" accept="video/mp4,video/webm">
+<label for="docfile">Photo of a printed document (OCR)</label><input id="docfile" type="file" accept="image/*">
+<label for="obdfile">Crash log (CSV: time_ms, speed_kph, accel_x_g, accel_y_g, airbag)</label><input id="obdfile" type="file" accept=".csv,text/csv">
+<p class="actions"><button class="btn" type="button" id="newclaim" disabled>Submit claim</button></p><p id="livemsg" aria-live="polite"></p></form>
 </div></div></section>"""
     page("command-center/", title="Claims Command Center | Casefile Omega", og="command-center", crumb="Command center",
          desc="Replay recorded claim runs: execution path, budget meter, Grad-CAM damage overlays, what-if simulator and the human approval console.",

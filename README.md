@@ -52,8 +52,9 @@ then `make serve`; mint a token in the same shell with `PYTHONPATH=backend pytho
 * `POST /v1/telematics/parse`: OBD-II style CSV to telematics fields.
 * `TWO_PERSON_PAYOUT=true`: approver and payment issuer must differ.
 * On PostgreSQL, dense retrieval is ranked by pgvector.
-* `POST /v1/documents/ocr` (Tesseract) and `POST /v1/video/frames` (ffmpeg, MP4/WebM). Both return material for the
-  caller to attach to a claim; the console has no upload screen for them.
+* `POST /v1/documents/ocr` (Tesseract) and `POST /v1/video/frames` (ffmpeg, MP4/WebM). The command center can upload photos,
+  video, a document photo and a crash log when connected to a live API. Real photos will be judged poorly, because the
+  CNN has only seen synthetic images.
 * `ORCHESTRATOR=langgraph` runs the same nodes through LangGraph.
 * Workers requeue jobs from a worker whose heartbeat expired (about five minutes).
 

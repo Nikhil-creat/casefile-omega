@@ -52,7 +52,7 @@ async function vision() {
   for (const p of panels) {
     const [src, cam] = await Promise.all([imageUrl(`${p.gradcam_key}-src`), imageUrl(p.gradcam_key)]);
     const el = document.createElement("div");
-    el.innerHTML = `<div class="cam"><img src="${src}" width="96" height="96" alt="Synthetic photo of the ${esc(p.panel)} panel"><img class="heat" src="${cam}" width="96" height="96" alt="Grad-CAM heatmap over the ${esc(p.panel)} panel, classified ${esc(p.severity)}"></div><label>Heatmap opacity</label><input type="range" min="0" max="100" value="85" aria-label="Heatmap opacity for ${esc(p.panel)}"><p><b>${esc(p.panel)}</b>: ${esc(p.severity)} (${(p.confidence * 100).toFixed(1)}%)</p>`;
+    el.innerHTML = `<div class="cam"><img src="${src}" width="96" height="96" alt="Photo of the ${esc(p.panel)} panel"><img class="heat" src="${cam}" width="96" height="96" alt="Grad-CAM heatmap over the ${esc(p.panel)} panel, classified ${esc(p.severity)}"></div><label>Heatmap opacity</label><input type="range" min="0" max="100" value="85" aria-label="Heatmap opacity for ${esc(p.panel)}"><p><b>${esc(p.panel)}</b>: ${esc(p.severity)} (${(p.confidence * 100).toFixed(1)}%)</p>`;
     const heat = el.querySelector(".heat");
     heat.style.opacity = ".85";
     el.querySelector("input").addEventListener("input", (e) => { heat.style.opacity = e.target.value / 100; });
@@ -202,13 +202,65 @@ $("#connect").addEventListener("submit", async (e) => {
     report(new Error(`Could not connect: ${error.message}`));
   }
 });
+const VIEWS = { front_bumper: "front", hood: "front", rear_bumper: "rear", trunk: "rear", left_door: "left", right_door: "right" };
+
+const toBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+  reader.onerror = () => reject(new Error(`could not read ${file.name}`));
+  reader.readAsDataURL(file);
+});
+
+// Phone photos are large, so shrink them in the browser before sending.
+async function shrink(file, side) {
+  const bitmap = await createImageBitmap(file).catch(() => { throw new Error(`${file.name} is not a readable image`); });
+  const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.92).split(",")[1];
+}
+
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
+
+async function attach(claim) {
+  const panel = $("#panel").value, view = VIEWS[panel];
+  const photos = [...$("#photofiles").files], video = $("#videofile").files[0];
+  const doc = $("#docfile").files[0], obd = $("#obdfile").files[0];
+  if (photos.length > 4) throw new Error("Choose at most 4 photos.");
+  if (video && video.size > 5_000_000) throw new Error("The video must be under 5 MB.");
+  if (obd && obd.size > 500_000) throw new Error("The crash log must be under 500 KB.");
+  claim.invoice = [{ ...claim.invoice[0], panel, description: `Repair ${panel.replace("_", " ")}` }];
+  claim.documents = [{ kind: "fnol", text: `Vehicle struck while stationary. Damage to ${panel.replace("_", " ")}.` }];
+  claim.photos = claim.photos.map((p) => ({ ...p, panel, view }));
+  if (claim.telematics) claim.telematics.impact_direction = view;
+  const mine = [];
+  for (const file of photos) mine.push(await shrink(file, 640));
+  if (video) mine.push(...(await post("/v1/video/frames", { video_b64: await toBase64(video), frames: 4 })).frames_png_b64);
+  if (mine.length) claim.photos = mine.slice(0, 8).map((png_b64) => ({ view, panel, png_b64 }));
+  if (doc) {
+    const { text } = await post("/v1/documents/ocr", { image_b64: await shrink(doc, 1800) });
+    if (!text) throw new Error("No text could be read from the document photo.");
+    claim.documents.push({ kind: "note", text });
+  }
+  if (obd) claim.telematics = await post("/v1/telematics/parse", { csv: await obd.text() });
+  return claim;
+}
+
 $("#newclaim").addEventListener("click", async () => {
+  const button = $("#newclaim");
+  button.disabled = true;
+  $("#livemsg").textContent = "Submitting…";
   try {
     const n = 1 + Math.floor(Math.random() * 898);
-    const claim = await api(`/v1/sample-claim?n=${n}&severity=${$("#severity").value}`);
-    const result = await api("/v1/claims", { method: "POST", body: JSON.stringify(claim) });
+    const claim = await attach(await api(`/v1/sample-claim?n=${n}&severity=${$("#severity").value}`));
+    const result = await post("/v1/claims", claim);
+    if (result.terminal === "QUARANTINED_DLQ") throw new Error(`Claim quarantined: ${result.reason}`);
     await refresh(result.claim_id);
+    $("#livemsg").textContent = `Submitted ${result.claim_id}.`;
   } catch (error) { report(error); }
+  finally { button.disabled = false; }
 });
 
 try {
