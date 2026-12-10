@@ -104,3 +104,7 @@ Edit `web/site.json`. `local_business` is off because this project is not a busi
 with true details. GitHub steps: [docs/TERMUX.md](docs/TERMUX.md). Cloudflare: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 Fonts: Instrument Serif and Manrope under the SIL Open Font License (`web/fonts/`). Code: MIT.
+
+
+## Hosting the live API
+See [docs/API-HOSTING.md](docs/API-HOSTING.md) and `render.yaml`. `scripts/mint_token.py` makes access tokens with the standard library only.

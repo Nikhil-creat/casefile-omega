@@ -1,0 +1,17 @@
+# One-click free API host: Render -> New -> Blueprint -> pick this repo.
+# The free plan sleeps when idle and loses its SQLite file on redeploy, so use it for demos, not real claims.
+services:
+  - type: web
+    name: casefile-omega-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerTarget: api
+    healthCheckPath: /healthz
+    envVars:
+      - { key: PORT, value: "8000" }
+      - { key: CASEFILE_ENV, value: production }
+      - { key: DATABASE_URL, value: "sqlite:////tmp/casefile.db" }
+      - { key: CORS_ORIGINS, sync: false }          # https://casefile-omega.23641a05k6.workers.dev
+      - { key: CASEFILE_SIGNING_KEY, sync: false }  # 48+ random characters, you generate it
+      - { key: CASEFILE_VAULT_KEY, sync: false }    # 48+ random characters, different from the signing key

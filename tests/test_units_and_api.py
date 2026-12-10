@@ -116,3 +116,15 @@ def test_api_auth_tenancy_hitl_payout_and_streams(app):
         ws.send_json({"token": auth()["authorization"][7:]})
         assert ws.receive_json()["claim_id"] == cid
     assert "casefile_claims_total" in client.get("/metrics").text
+
+
+def test_standalone_token_script_matches_api(tmp_path):
+    import os, subprocess, sys
+    from pathlib import Path
+    from casefile.guardrails import read_token
+    key = "k" * 48
+    script = Path(__file__).resolve().parents[1] / "scripts" / "mint_token.py"
+    out = subprocess.run([sys.executable, str(script), "nikhil"], env={**os.environ, "CASEFILE_SIGNING_KEY": key},
+                         capture_output=True, text=True, check=True).stdout.strip()
+    claims = read_token(key, out)
+    assert claims["sub"] == "nikhil" and claims["role"] == "SENIOR_APPROVER"
